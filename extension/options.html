@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width" />
+    <title>yt-dlp Companion settings</title>
+    <link rel="icon" href="icons/32.png" />
+    <link rel="stylesheet" href="ui.css" />
+    <link rel="stylesheet" href="options.css" />
+    <script type="module" src="options.js"></script>
+  </head>
+  <body>
+    <main>
+      <h1>Settings</h1>
+      <div class="field">
+        <label for="preset">Default format</label>
+        <select id="preset"></select>
+        <p class="muted small">Also used by the right-click menu.</p>
+      </div>
+      <div class="field">
+        <label for="outputDir">Download folder</label>
+        <input id="outputDir" type="text" spellcheck="false" placeholder="Your Downloads folder" />
+        <p class="muted small">Paste the full path of a folder that already exists, or leave empty.</p>
+      </div>
+      <div class="field">
+        <label for="cookiesFrom">Use sign-in cookies from</label>
+        <select id="cookiesFrom"></select>
+        <p class="muted small">
+          For videos you can only see when signed in. yt-dlp reads all cookies of that browser on this
+          computer. On Windows this usually works only with Firefox.
+        </p>
+      </div>
+      <label class="check"><input id="notify" type="checkbox" /> Notify me when a download finishes</label>
+      <p id="saved" class="muted small" role="status"></p>
+
+      <h2>yt-dlp</h2>
+      <p id="version">Checking</p>
+      <button id="update" type="button">Update yt-dlp</button>
+      <p class="muted small">Sites change often. If downloads start failing, update first.</p>
+      <p id="update-result" role="status"></p>
+    </main>
+  </body>
+</html>

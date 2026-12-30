@@ -1,0 +1,18 @@
+{
+  "manifest_version": 3,
+  "name": "yt-dlp Companion",
+  "version": "1.0.1",
+  "description": "Send the current page or a link to yt-dlp on your own computer.",
+  "key": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAic75TvXA6n4Ea5zl2p4mIQwzrASx8us2x91HxeDdmv5sQ1Cj7Pxbrkr3GXjC8d7QGRCNxEMcv73CaI/MHnX7YrISJMe0WsuKKfGU6DTG6pOfhXetEzq2MVnLNHO9n3Ar5NFQIbjaIaAd2Qhp+2nQHcfFNwn4nEWjhqrO+TQqRtOQZfkp+I7TS7N1T1twnz/xlWlKuCJgj9EkgttLxjFZJxxGTPYylOzghfbdajUq2tR6A8t0tz/jHmP3g0qkv5ZsXOGcJ8HlKFi5zqMKeEpS4dnaQhhUTEXubMeAHepUwe3A0p8EuSxEb7ApagTFDDp52oE8gOLVDcmhANgT/XJl9wIDAQAB",
+  "minimum_chrome_version": "123",
+  "permissions": ["activeTab", "contextMenus", "nativeMessaging", "notifications", "storage"],
+  "background": { "service_worker": "background.js", "type": "module" },
+  "action": { "default_popup": "popup.html", "default_title": "Download with yt-dlp" },
+  "options_ui": { "page": "options.html", "open_in_tab": true },
+  "icons": {
+    "16": "icons/16.png",
+    "32": "icons/32.png",
+    "48": "icons/48.png",
+    "128": "icons/128.png"
+  }
+}

@@ -1,0 +1,6 @@
+main { display: grid; gap: 20px; justify-items: start; max-width: 520px; margin: 0 auto; padding: 40px 20px; }
+h1 { font-size: 24px; }
+h2 { margin-top: 12px; font-size: 17px; }
+.field { display: grid; gap: 5px; width: 100%; }
+.field label { font-weight: 600; }
+#saved, #update-result { min-height: 1.45em; overflow-wrap: anywhere; }

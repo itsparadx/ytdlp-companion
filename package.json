@@ -1,0 +1,15 @@
+{
+  "name": "ytdlp-companion",
+  "version": "1.0.1",
+  "private": true,
+  "type": "module",
+  "engines": { "node": ">=22" },
+  "scripts": {
+    "test": "npm run test:js && npm run test:host",
+    "test:js": "node --test \"tests/*.test.js\"",
+    "test:host": "python -m unittest discover -s tests",
+    "test:e2e": "node tests/e2e.mjs",
+    "package": "python scripts/package.py",
+    "set-version": "python scripts/set_version.py"
+  }
+}
