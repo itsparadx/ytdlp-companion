@@ -4,6 +4,10 @@ A Chrome, Edge and Brave extension that sends the page you are on, or a link you
 right-click, to [yt-dlp](https://github.com/yt-dlp/yt-dlp) on your own computer.
 It shows progress and lets you cancel, retry and find the file.
 
+**[Download the latest version](https://github.com/itsparadx/ytdlp-companion/releases/latest)**
+
+![The popup in light mode with three downloads, and in dark mode with subtitles, start and end time and other options](https://raw.githubusercontent.com/itsparadx/ytdlp-companion/main/docs/images/popup.png)
+
 - **Video**, with or without sound, from 360p up to 4K and beyond, as MP4 or MKV
 - **Audio** as MP3, M4A, Opus, FLAC, WAV or in its original format, with a choice of bitrate
 - **Subtitles** in 20 languages, inside the video or as a separate file
@@ -24,7 +28,7 @@ ffmpeg and Deno:
 
 Then:
 
-1. Unzip the release and run `install.bat` (Windows) or `python3 install.py`.
+1. Unzip the [latest release](https://github.com/itsparadx/ytdlp-companion/releases/latest) and run `install.bat` (Windows) or `python3 install.py`.
 2. Open `chrome://extensions` and turn on **Developer mode**.
 3. Choose **Load unpacked** and paste the folder the installer printed.
 
