@@ -1,3 +1,4 @@
+import { describeFormat } from "./lib/formats.js";
 import { addJob, applyUpdate, failActive, isActive, isDownloadable, removeFinished } from "./lib/jobs.js";
 import { NativeClient } from "./lib/native.js";
 import { loadSettings } from "./lib/settings.js";
@@ -65,15 +66,19 @@ async function request(message, timeoutMs) {
 
 // --- Actions ------------------------------------------------------------------
 
-async function startDownload({ url, title, preset, playlist = false }) {
+async function startDownload({ url, title, format, playlist = false, clipStart = null, clipEnd = null }) {
   if (!isDownloadable(url)) throw new Error("Only web pages can be downloaded.");
   const settings = await loadSettings();
+  const chosen = format ?? settings.format;
   const job = {
     id: crypto.randomUUID(),
     url,
     title: title || url,
-    preset: preset || settings.preset,
+    format: chosen,
+    label: describeFormat(chosen),
     playlist,
+    clipStart,
+    clipEnd,
     status: "queued",
   };
   setJobs(addJob(jobs, job));
@@ -81,9 +86,12 @@ async function startDownload({ url, title, preset, playlist = false }) {
     type: "download",
     id: job.id,
     url,
-    preset: job.preset,
+    ...chosen,
     playlist,
+    clipStart,
+    clipEnd,
     outputDir: settings.outputDir,
+    rateLimit: settings.rateLimit,
     cookiesFrom: settings.cookiesFrom,
   });
   scheduleIdleClose();

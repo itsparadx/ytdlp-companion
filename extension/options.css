@@ -13,6 +13,7 @@ header h1 { font-size: 24px; line-height: 1.2; }
 .field .small { max-width: 60ch; font-size: 13px; }
 
 .engine { display: flex; gap: 16px; align-items: center; justify-content: space-between; }
+.note { padding-left: 4px; }
 #saved { min-height: 1.45em; padding-left: 4px; }
 #update-result { overflow-wrap: anywhere; }
 #update-result:empty { display: none; }

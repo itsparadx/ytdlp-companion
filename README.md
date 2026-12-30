@@ -4,6 +4,12 @@ A Chrome, Edge and Brave extension that sends the page you are on, or a link you
 right-click, to [yt-dlp](https://github.com/yt-dlp/yt-dlp) on your own computer.
 It shows progress and lets you cancel, retry and find the file.
 
+- **Video**, with or without sound, from 360p up to 4K and beyond, as MP4 or MKV
+- **Audio** as MP3, M4A, Opus, FLAC, WAV or in its original format, with a choice of bitrate
+- **Subtitles** in 20 languages, inside the video or as a separate file
+- **Part of a video**, from one time to another
+- Cover image, details and chapters; sponsor segments cut out; playlists; a speed limit
+
 It is an independent project, not affiliated with yt-dlp. Download only what you
 have the right to download.
 
@@ -25,6 +31,14 @@ Then:
 To update, run the new release's installer and press the reload arrow on the
 extension's card. To remove it, run `python install.py --uninstall` and remove the
 extension in the browser.
+
+## Good to know
+
+- The popup remembers your last format, and the right-click menu uses it too.
+- A bitrate converts MP3s to exactly that. For M4A, Opus and the original format it
+  picks the best version the site offers up to that bitrate, without converting.
+- A bitrate or quality above what the site offers does not improve anything.
+- Clips are cut exactly, which means re-encoding them. Long or 4K clips take a while.
 
 ## When something fails
 
@@ -52,7 +66,9 @@ break progress reporting; put your options in `extraArgs`.
 ## Privacy
 
 Nothing is collected. The extension sees a tab's address only when you click it or
-its menu item, and talks only to the helper on your computer.
+its menu item, and talks only to the helper on your computer. If you turn on **Cut out
+sponsor segments**, yt-dlp asks the [SponsorBlock](https://sponsor.ajax.pw) service
+about the video.
 
 ## License
 

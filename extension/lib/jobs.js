@@ -1,5 +1,5 @@
 // Pure functions over the job list. A job is a plain object:
-// { id, url, title, preset, playlist, status, percent, speed, eta, file, fileCount, error }
+// { id, url, title, format, label, playlist, clipStart, clipEnd, status, percent, speed, eta, file, fileCount, error }
 
 export const MAX_JOBS = 30;
 const ACTIVE = new Set(["queued", "running", "processing"]);
@@ -70,7 +70,7 @@ export function describeJob(job) {
     case "queued":
       return "Waiting";
     case "running": {
-      if (job.percent == null) return "Starting";
+      if (job.percent == null) return "Downloading";
       return [`${Math.floor(job.percent)}%`, formatSpeed(job.speed), formatEta(job.eta)]
         .filter(Boolean)
         .join(" · ");
@@ -78,7 +78,7 @@ export function describeJob(job) {
     case "processing":
       return "Finishing up";
     case "done":
-      return job.fileCount > 1 ? `Saved ${job.fileCount} files` : "Saved";
+      return [job.fileCount > 1 ? `Saved ${job.fileCount} files` : "Saved", job.label].filter(Boolean).join(" · ");
     case "canceled":
       return "Canceled";
     default:

@@ -3,7 +3,7 @@
 // it ends the helper process, so it must stay open while downloads run.
 
 export const HOST_NAME = "com.ytdlp_companion.host";
-export const PROTOCOL = 1;
+export const PROTOCOL = 2;
 
 export class HostError extends Error {
   /** @param {"missing"|"failed"} kind missing: the helper could not be reached */

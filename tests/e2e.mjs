@@ -51,6 +51,14 @@ execFileSync("ffmpeg", [
 ]);
 const bytes = readFileSync(clip);
 const server = http.createServer(async (req, res) => {
+  if (req.url === "/page") {
+    res.writeHead(200, { "Content-Type": "text/html" });
+    return res.end(`<title>Page</title><video src="/page-clip.mp4"><track kind="subtitles" srclang="en" src="/subs.vtt"></video>`);
+  }
+  if (req.url.startsWith("/subs.vtt")) {
+    res.writeHead(200, { "Content-Type": "text/vtt" });
+    return res.end("WEBVTT\n\n00:00.000 --> 00:02.000\nHello\n");
+  }
   if (req.url.startsWith("/missing")) return res.writeHead(404).end();
   res.writeHead(200, { "Content-Type": "video/mp4", "Content-Length": bytes.length });
   if (req.method === "HEAD") return res.end();
@@ -160,10 +168,22 @@ try {
   await popup.waitFor("document.getElementById('status').textContent.startsWith('yt-dlp 2')", "helper connection");
   step("connects to the helper");
 
-  const start = (name, preset = "best") =>
+  // Sets the given fields as a user would; everything else goes back to normal.
+  const DEFAULTS = {
+    mode: "video", quality: "best", container: "auto", audioFormat: "mp3", audioBitrate: "best",
+    subtitles: "off", clipStart: "", clipEnd: "", embed: false, playlist: false,
+  };
+  const start = (name, fields = {}) =>
     popup.evaluate(`(() => {
-      document.getElementById("url").value = "${site}/${name}";
-      document.getElementById("preset").value = "${preset}";
+      const form = document.getElementById("form");
+      const fields = ${JSON.stringify({ ...DEFAULTS, ...fields, url: `${site}/${name}` })};
+      for (const [name, value] of Object.entries(fields)) {
+        const field = form.elements[name];
+        if (typeof value === "boolean") field.checked = value;
+        else field.value = value;
+      }
+      form.dispatchEvent(new Event("input", { bubbles: true }));
+      form.dispatchEvent(new Event("change", { bubbles: true }));
       document.getElementById("download").click();
     })()`);
   const row = (name) =>
@@ -173,7 +193,7 @@ try {
 
   await start("first.mp4");
   await state("first", "Saved");
-  await start("song.mp4", "mp3");
+  await start("song.mp4", { mode: "audio", audioBitrate: "128" });
   await start("missing.mp4");
   await state("song", "Saved");
   await state("missing", "404");
@@ -181,6 +201,46 @@ try {
   assert.ok(files.some((f) => f.startsWith("first") && f.endsWith(".mp4")), files.join());
   assert.ok(files.some((f) => f.startsWith("song") && f.endsWith(".mp3")), files.join());
   step("downloads video, converts to MP3, reports a failure");
+
+  await start("silent.mp4", { mode: "muted" });
+  await start("part.mp4", { clipStart: "0:01", clipEnd: "0:03", container: "mkv" });
+  await start("page", { subtitles: "embed", embed: true, container: "mp4" });
+  await start("lossless.mp4", { mode: "audio", audioFormat: "flac", embed: true });
+  await start("small.mp4", { quality: "720", container: "mp4" });
+  for (const name of ["silent", "part", "Page", "lossless", "small"]) await state(name, "Saved");
+  const probe = (prefix) => {
+    const found = readdirSync(videos).filter((f) => f.startsWith(prefix));
+    assert.equal(found.length, 1, `${prefix}: ${found}`);
+    const output = execFileSync("ffprobe", [
+      "-v", "error", "-show_entries", "stream=codec_type,codec_name:format=duration,bit_rate", "-of", "json",
+      path.join(videos, found[0]),
+    ]);
+    const { streams, format } = JSON.parse(output);
+    const types = streams.map((stream) => stream.codec_type).sort().join();
+    return { name: found[0], types, codec: streams[0].codec_name, seconds: +format.duration, kbps: format.bit_rate / 1000 };
+  };
+  const results = Object.fromEntries(["song", "silent", "part", "Page", "lossless", "small"].map((n) => [n, probe(n)]));
+  console.table(results);
+  assert.ok(Math.abs(results.song.kbps - 128) < 12, "MP3 bitrate");
+  assert.equal(results.silent.types, "video");
+  assert.match(results.silent.name, /no sound\.mp4$/);
+  assert.ok(Math.abs(results.part.seconds - 2) < 0.2 && results.part.name.endsWith(".mkv"), "clip");
+  assert.equal(results.Page.types, "audio,subtitle,video");
+  assert.equal(results.lossless.codec, "flac");
+  assert.equal(results.small.types, "audio,video");
+  step("no sound, clip, subtitles, details, bitrate and FLAC give the right files");
+
+  await start("wrong.mp4", { clipStart: "5", clipEnd: "2" });
+  await popup.waitFor("document.getElementById('message').textContent.includes('after the start')", "clip check");
+  step("rejects an impossible clip");
+
+  await popup.evaluate(`document.querySelector("[value=video]").click(); document.getElementById("more").open = true;
+    document.getElementById("clipEnd").value = ""; document.getElementById("clipStart").value = "";
+    document.getElementById("message").hidden = true;
+    document.getElementById("subtitles").value = "embed"; document.getElementById("embed").click()`);
+  await popup.shoot("options-light", 380);
+  await popup.shoot("options-dark", 380, "dark");
+  await popup.evaluate('document.getElementById("more").open = false; document.querySelector("[value=audio]").click()');
 
   await start("slow.mp4");
   await state("slow", "%");

@@ -1,8 +1,8 @@
+import { DEFAULT_FORMAT, fillSelect, isLossless, parseTime } from "./lib/formats.js";
 import { describeJob, isActive, isDownloadable } from "./lib/jobs.js";
 import { PROTOCOL } from "./lib/native.js";
-import { PRESETS, fillSelect } from "./lib/presets.js";
 import { send } from "./lib/send.js";
-import { loadSettings } from "./lib/settings.js";
+import { loadSettings, saveSettings } from "./lib/settings.js";
 
 const $ = (id) => document.getElementById(id);
 let page = { url: "", title: "" };
@@ -13,6 +13,46 @@ function showError(error) {
 }
 
 const run = (type, data) => send(type, data).then(() => showError(null), showError);
+
+// --- Format -------------------------------------------------------------------
+
+const form = $("form");
+const FORMAT_FIELDS = Object.keys(DEFAULT_FORMAT); // each is also a field's id or name
+
+function showFormat(format) {
+  for (const name of FORMAT_FIELDS) {
+    const field = form.elements[name];
+    if (field.type === "checkbox") field.checked = format[name];
+    else if (field.type === "select-one") fillSelect(field, name, format[name]);
+    else field.value = format[name];
+  }
+}
+
+function readFormat() {
+  const value = (field) => (field.type === "checkbox" ? field.checked : field.value);
+  return Object.fromEntries(FORMAT_FIELDS.map((name) => [name, value(form.elements[name])]));
+}
+
+/** Shows only the fields that matter for the current choices. */
+function updateForm() {
+  const format = readFormat();
+  const audio = format.mode === "audio";
+  for (const item of form.querySelectorAll(".for-video")) item.hidden = audio;
+  for (const item of form.querySelectorAll(".for-audio")) item.hidden = !audio;
+  $("bitrate").hidden = isLossless(format.audioFormat);
+  $("lang").hidden = format.subtitles === "off";
+
+  const clip = Boolean($("clipStart").value.trim() || $("clipEnd").value.trim());
+  $("sponsorblock").disabled = clip; // cutting segments would shift the clip's times
+  const active = [
+    !audio && format.subtitles !== "off",
+    clip,
+    format.embed,
+    format.sponsorblock && !clip,
+    $("playlist").checked,
+  ].filter(Boolean).length;
+  $("more-count").textContent = active ? `${active} on` : "";
+}
 
 // --- Helper status ------------------------------------------------------------
 
@@ -106,11 +146,22 @@ function render(jobs) {
 
 // --- Start --------------------------------------------------------------------
 
-$("form").addEventListener("submit", (event) => {
+form.addEventListener("input", updateForm);
+form.addEventListener("change", () => saveSettings({ format: readFormat() }));
+form.addEventListener("submit", (event) => {
   event.preventDefault();
+  const clipStart = parseTime($("clipStart").value);
+  const clipEnd = parseTime($("clipEnd").value);
+  if (Number.isNaN(clipStart) || Number.isNaN(clipEnd)) {
+    return showError(new Error("Write times like 1:30 or 1:02:03."));
+  }
+  if (clipEnd !== null && clipEnd <= (clipStart ?? 0)) {
+    return showError(new Error("The end time must be after the start time."));
+  }
   const url = $("url").value.trim();
   const title = url === page.url ? page.title : url;
-  run("start", { url, title, preset: $("preset").value, playlist: $("playlist").checked });
+  $("more").open = false; // makes room for the download list
+  run("start", { url, title, format: readFormat(), playlist: $("playlist").checked, clipStart, clipEnd });
 });
 $("clear").addEventListener("click", () => run("clear"));
 $("settings").addEventListener("click", () => chrome.runtime.openOptionsPage());
@@ -123,7 +174,8 @@ const [settings, { jobs }, [tab]] = await Promise.all([
   chrome.storage.session.get({ jobs: [] }),
   chrome.tabs.query({ active: true, currentWindow: true }),
 ]);
-fillSelect($("preset"), PRESETS, settings.preset);
+showFormat(settings.format);
+updateForm();
 render(jobs);
 if (isDownloadable(tab?.url)) {
   page = { url: tab.url, title: tab.title };

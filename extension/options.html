@@ -21,14 +21,14 @@
 
       <section class="card" aria-label="Downloads">
         <div class="field">
-          <label for="preset">Default format</label>
-          <div class="select"><select id="preset"></select></div>
-          <p class="muted small">Also used by the right-click menu.</p>
-        </div>
-        <div class="field">
           <label for="outputDir">Download folder</label>
           <input id="outputDir" type="text" spellcheck="false" placeholder="Your Downloads folder" />
           <p class="muted small">Paste the full path of a folder that already exists, or leave empty.</p>
+        </div>
+        <div class="field">
+          <label for="rateLimit">Speed limit</label>
+          <div class="select"><select id="rateLimit"></select></div>
+          <p class="muted small">For each download. Up to two run at the same time.</p>
         </div>
         <div class="field">
           <label for="cookiesFrom">Use sign-in cookies from</label>
@@ -55,6 +55,7 @@
         <p class="muted small">Sites change often. If downloads start failing, update first.</p>
         <p id="update-result" role="status"></p>
       </section>
+      <p class="muted small note">The right-click menu uses the format you last chose in the popup.</p>
       <p id="saved" class="muted small" role="status"></p>
     </main>
   </body>

@@ -31,23 +31,30 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from urllib.parse import urlsplit
 
-VERSION = "1.0.1"
-PROTOCOL = 1
+VERSION = "1.1.0"
+PROTOCOL = 2
 
 MAX_MESSAGE_BYTES = 1024 * 1024
 MAX_PARALLEL_JOBS = 2
 PROGRESS_INTERVAL = 0.25  # seconds between progress messages for one job
 IS_WINDOWS = os.name == "nt"
 
-# Keep the keys in step with extension/lib/presets.js (a test enforces this).
-PRESETS: dict[str, list[str]] = {
-    "best": ["-f", "bv*+ba/b"],
-    "1080p": ["-S", "res:1080,ext", "--merge-output-format", "mp4/mkv"],
-    "720p": ["-S", "res:720,ext", "--merge-output-format", "mp4/mkv"],
-    "mp3": ["-f", "ba/b", "-x", "--audio-format", "mp3", "--audio-quality", "0"],
-    "m4a": ["-f", "ba[ext=m4a]/ba/b", "-x", "--audio-format", "m4a"],
+# Every option with a fixed list of values; the first one is the default.
+# Must match CHOICES in extension/lib/formats.js (a test enforces this).
+CHOICES: dict[str, list[str]] = {
+    "mode": ["video", "muted", "audio"],
+    "quality": ["best", "2160", "1440", "1080", "720", "480", "360"],
+    "container": ["auto", "mp4", "mkv"],
+    "audioFormat": ["mp3", "m4a", "opus", "flac", "wav", "original"],
+    "audioBitrate": ["best", "320", "256", "192", "128", "64"],
+    "subtitles": ["off", "embed", "file"],
+    "subtitleLang": [
+        *["en", "ar", "bn", "zh-Hans", "zh-Hant", "fr", "de", "hi", "id", "it"],
+        *["ja", "ko", "mr", "pt", "ru", "es", "ta", "te", "tr", "ur"],
+    ],
+    "rateLimit": ["", "1M", "2M", "5M", "10M"],
+    "cookiesFrom": ["", "firefox", "chrome", "edge", "brave"],
 }
-COOKIE_BROWSERS = {"firefox", "chrome", "edge", "brave"}
 
 # Markers that let us pick our own lines out of yt-dlp's output.
 MARK_PROGRESS = "[ytc-progress]"
@@ -68,15 +75,29 @@ class RequestError(Exception):
 @dataclass(frozen=True)
 class Request:
     url: str
-    preset: str
-    playlist: bool
     output_dir: Path
-    cookies_from: str
+    choices: dict[str, str]  # one value for every key of CHOICES
+    playlist: bool = False
+    embed: bool = False
+    sponsorblock: bool = False
+    clip: tuple[int, int | None] | None = None  # start and end in seconds
 
 
 def default_output_dir() -> Path:
     downloads = Path.home() / "Downloads"
     return downloads if downloads.is_dir() else Path.home()
+
+
+def parse_clip(start, end) -> tuple[int, int | None] | None:
+    if start is None and end is None:
+        return None
+    start = 0 if start is None else start
+    # `type` rather than isinstance, because True is an int too.
+    if type(start) is not int or start < 0 or (end is not None and type(end) is not int):
+        raise RequestError("The start or end time is not valid.")
+    if end is not None and end <= start:
+        raise RequestError("The end time must be after the start time.")
+    return start, end
 
 
 def parse_request(message: dict) -> Request:
@@ -91,13 +112,12 @@ def parse_request(message: dict) -> Request:
     if not valid:
         raise RequestError("Only http and https addresses can be downloaded.")
 
-    preset = message.get("preset")
-    if not isinstance(preset, str) or preset not in PRESETS:
-        raise RequestError(f"Unknown format: {preset!r}")
-
-    cookies_from = message.get("cookiesFrom") or ""
-    if cookies_from and cookies_from not in COOKIE_BROWSERS:
-        raise RequestError(f"Unknown browser for cookies: {cookies_from!r}")
+    choices = {}
+    for name, allowed in CHOICES.items():
+        value = message.get(name, allowed[0])
+        if not isinstance(value, str) or value not in allowed:
+            raise RequestError(f"Unknown value for {name}: {value!r}")
+        choices[name] = value
 
     raw_dir = message.get("outputDir") or ""
     if not isinstance(raw_dir, str):
@@ -106,7 +126,15 @@ def parse_request(message: dict) -> Request:
     if not output_dir.is_absolute() or not output_dir.is_dir():
         raise RequestError(f"Download folder not found: {output_dir}")
 
-    return Request(url, preset, message.get("playlist") is True, output_dir, cookies_from)
+    return Request(
+        url,
+        output_dir,
+        choices,
+        playlist=message.get("playlist") is True,
+        embed=message.get("embed") is True,
+        sponsorblock=message.get("sponsorblock") is True,
+        clip=parse_clip(message.get("clipStart"), message.get("clipEnd")),
+    )
 
 
 # --- Finding yt-dlp and its helpers -------------------------------------------
@@ -232,6 +260,71 @@ def version_tuple(version: str) -> tuple[int, ...]:
 # --- Running yt-dlp -----------------------------------------------------------
 
 
+def video_args(request: Request) -> list[str]:
+    quality, container = request.choices["quality"], request.choices["container"]
+    muted = request.choices["mode"] == "muted"
+    args = ["-f", "bv/bv*/b" if muted else "bv*+ba/b"]
+
+    sort = [] if quality == "best" else [f"res:{quality}"]
+    if container == "mp4":
+        sort += ["res", "ext:mp4:m4a"] if not sort else ["ext:mp4:m4a"]
+    if sort:
+        args += ["-S", ",".join(sort)]
+    if container != "auto":
+        args += ["--merge-output-format", container, "--remux-video", container]
+    elif request.embed:
+        args += ["--remux-video", "webm>mkv"]  # WebM cannot hold a cover image
+
+    if muted:
+        # Some sites only offer video with sound. The metadata step rewrites the
+        # file anyway, so have ffmpeg drop the sound (-an) there.
+        args += ["--embed-metadata", "--ppa", "Metadata+ffmpeg_o:-an"]
+
+    if request.choices["subtitles"] != "off":
+        lang = request.choices["subtitleLang"]
+        # Also regional variants (en-GB) and the original automatic captions, but
+        # not the many automatic translations.
+        args += ["--write-subs", "--write-auto-subs"]
+        args += ["--sub-langs", f"{lang}(-[A-Z][A-Z]|-orig)?"]
+        if request.choices["subtitles"] == "embed":
+            args += ["--embed-subs", "--compat-options", "no-keep-subs"]
+        else:
+            args += ["--convert-subs", "srt"]
+    return args
+
+
+def audio_args(request: Request) -> list[str]:
+    audio_format, bitrate = request.choices["audioFormat"], request.choices["audioBitrate"]
+    source = {"m4a": "ba[ext=m4a]/ba/b", "opus": "ba[acodec=opus]/ba/b"}.get(audio_format, "ba/b")
+    args = ["-f", source, "-x"]
+    args += ["--audio-format", "best" if audio_format == "original" else audio_format]
+    if audio_format == "mp3":
+        args += ["--audio-quality", "0" if bitrate == "best" else f"{bitrate}K"]
+    elif bitrate != "best" and audio_format not in ("flac", "wav"):
+        # yt-dlp copies these without converting where it can, which is better and
+        # faster. So pick a source up to this bitrate, and use it if converting.
+        args += ["-S", f"abr:{bitrate}", "--audio-quality", f"{bitrate}K"]
+    return args
+
+
+def output_template(request: Request) -> str:
+    """Different versions of one video need different names: yt-dlp skips a
+    download when the file is already there."""
+    choices = request.choices
+    if choices["mode"] == "audio":
+        lossless = choices["audioFormat"] in ("flac", "wav")
+        bitrate = choices["audioBitrate"]
+        suffix = "" if lossless or bitrate == "best" else f" {bitrate}k"
+    else:
+        suffix = "%(resolution& {}|)s" + (" no sound" if choices["mode"] == "muted" else "")
+    if request.clip:
+        start, end = request.clip
+        suffix += f" {start}s-{end}s" if end is not None else f" from {start}s"
+    elif request.sponsorblock:
+        suffix += " no sponsors"
+    return f"%(playlist_index&{{}} - |)s%(title).150B [%(id)s]{suffix}.%(ext)s"
+
+
 def build_args(
     request: Request,
     *,
@@ -257,13 +350,27 @@ def build_args(
         "-P",
         str(request.output_dir),
         "-o",
-        "%(playlist_index&{} - |)s%(title).150B [%(id)s].%(ext)s",
-        *PRESETS[request.preset],
+        output_template(request),
     ]
+    audio = request.choices["mode"] == "audio"
+    args += audio_args(request) if audio else video_args(request)
     # Without the playlist option one click must never fetch a whole channel.
     args += ["--yes-playlist"] if request.playlist else ["--no-playlist", "--playlist-items", "1"]
-    if request.cookies_from:
-        args += ["--cookies-from-browser", request.cookies_from]
+    if request.embed:
+        args += ["--embed-metadata", "--embed-chapters"]
+        if not (audio and request.choices["audioFormat"] == "wav"):  # WAV has no covers
+            args += ["--embed-thumbnail"]
+    if request.clip:
+        start, end = request.clip
+        args += ["--download-sections", f"*{start}-{'inf' if end is None else end}"]
+        # Re-encodes, which is slower, but otherwise clips start seconds too early.
+        args += ["--force-keyframes-at-cuts"]
+    elif request.sponsorblock:  # would shift the times of a clip
+        args += ["--sponsorblock-remove", "sponsor,selfpromo,interaction"]
+    if request.choices["rateLimit"]:
+        args += ["--limit-rate", request.choices["rateLimit"]]
+    if request.choices["cookiesFrom"]:
+        args += ["--cookies-from-browser", request.choices["cookiesFrom"]]
     if ffmpeg:
         args += ["--ffmpeg-location", ffmpeg]
     # YouTube needs a JavaScript runtime. yt-dlp enables only Deno by itself.

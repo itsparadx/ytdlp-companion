@@ -17,15 +17,38 @@
     <form id="form" class="card">
       <label for="url" id="page-title">Web address</label>
       <input id="url" type="url" placeholder="Paste a web address" spellcheck="false" required />
-      <div class="row">
-        <div class="select"><select id="preset" aria-label="Format"></select></div>
-        <button id="download" class="primary icon" style="--icon: var(--icon-download)">Download</button>
+      <fieldset class="segments" aria-label="What to download">
+        <label><input type="radio" name="mode" value="video" />Video</label>
+        <label><input type="radio" name="mode" value="muted" />No sound</label>
+        <label><input type="radio" name="mode" value="audio" />Audio</label>
+      </fieldset>
+      <div class="row for-video">
+        <div class="select"><select id="quality" aria-label="Video quality"></select></div>
+        <div class="select"><select id="container" aria-label="File type"></select></div>
       </div>
-      <label class="switch">
-        Everything in the playlist or channel
-        <input id="playlist" type="checkbox" role="switch" />
-      </label>
+      <div class="row for-audio">
+        <div class="select"><select id="audioFormat" aria-label="Audio format"></select></div>
+        <div class="select" id="bitrate"><select id="audioBitrate" aria-label="Audio quality"></select></div>
+      </div>
+      <button id="download" class="primary icon" style="--icon: var(--icon-download)">Download</button>
       <p id="message" class="bad small" role="alert" hidden></p>
+
+      <details id="more">
+        <summary class="icon" style="--icon: var(--icon-chevron)">More options<span id="more-count" class="muted"></span></summary>
+        <div class="options">
+          <div class="row for-video">
+            <label class="option">Subtitles<span class="select"><select id="subtitles"></select></span></label>
+            <label class="option" id="lang">Language<span class="select"><select id="subtitleLang"></select></span></label>
+          </div>
+          <div class="row">
+            <label class="option">Start at<input id="clipStart" type="text" placeholder="0:00" autocomplete="off" /></label>
+            <label class="option">End at<input id="clipEnd" type="text" placeholder="End of video" autocomplete="off" /></label>
+          </div>
+          <label class="switch">Add cover image and details<input id="embed" type="checkbox" role="switch" /></label>
+          <label class="switch" title="YouTube only. Asks the SponsorBlock service where the sponsor segments are.">Cut out sponsor segments<input id="sponsorblock" type="checkbox" role="switch" /></label>
+          <label class="switch">Everything in the playlist or channel<input id="playlist" type="checkbox" role="switch" /></label>
+        </div>
+      </details>
     </form>
 
     <section id="setup" class="card" hidden>

@@ -30,7 +30,7 @@ Extension to helper:
 | `{type: "hello", requestId}` | one `reply` with versions and tools found |
 | `{type: "reveal", requestId, path}` | one `reply` |
 | `{type: "update", requestId}` | one `reply` with `message` |
-| `{type: "download", id, url, preset, playlist, outputDir, cookiesFrom}` | `job` messages |
+| `{type: "download", id, url, outputDir, playlist, embed, sponsorblock, clipStart, clipEnd, ...one value per CHOICES key}` | `job` messages |
 | `{type: "cancel", id}` | a final `job` message with status `canceled` |
 
 Helper to extension:
@@ -45,7 +45,12 @@ user to run the installer again.
 
 ## Common changes
 
-- **Add a format:** add it to `PRESETS` in the helper and in `lib/presets.js`.
+- **Add a value** (a format, quality or language): add it to `CHOICES` in the helper
+  and in `lib/formats.js`, then handle it in `video_args` or `audio_args`.
+- **Add an option:** as above, plus a field in `popup.html` whose id is the option's
+  name, and a default in `DEFAULT_FORMAT`. The popup saves and sends it by itself.
+- If two versions of one video can differ by it, add it to `output_template`. yt-dlp
+  skips a download when a file of that name is already there.
 - **Test:** `npm test`. Before a release also run
   `npm run test:e2e -- --ytdlp path/to/yt-dlp`, which drives a real browser.
 - **Release:** `npm run set-version 1.2.3`, commit, tag `v1.2.3`, push the tag. The

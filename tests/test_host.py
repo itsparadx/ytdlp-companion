@@ -19,7 +19,7 @@ import ytdlp_companion_host as host  # noqa: E402
 
 def request(**changes):
     return host.parse_request(
-        {"url": "https://example.com/v", "preset": "best", "outputDir": tempfile.gettempdir()} | changes
+        {"url": "https://example.com/v", "outputDir": tempfile.gettempdir()} | changes
     )
 
 
@@ -36,8 +36,15 @@ class ParseRequest(unittest.TestCase):
             {"url": "https://example.com/\n--exec"},
             {"url": "ytsearch:cats"},
             {"url": None},
-            {"preset": "--exec"},
-            {"preset": ["best"]},
+            {"mode": "--exec"},
+            {"quality": ["best"]},
+            {"quality": 1080},
+            {"subtitleLang": "all"},
+            {"rateLimit": "1M --exec"},
+            {"clipStart": "0"},
+            {"clipStart": -1},
+            {"clipStart": True},
+            {"clipStart": 60, "clipEnd": 60},
             {"cookiesFrom": "firefox:/some/path"},
             {"outputDir": "relative/folder"},
             {"outputDir": str(Path(tempfile.gettempdir()) / "does-not-exist-ytc")},
@@ -57,6 +64,54 @@ class BuildArgs(unittest.TestCase):
         args = host.build_args(request(playlist=True))
         self.assertIn("--yes-playlist", args)
         self.assertNotIn("--playlist-items", args)
+
+    def args(self, **changes):
+        return " ".join(host.build_args(request(**changes)))
+
+    def test_video_choices(self):
+        args = self.args(quality="1080", container="mp4")
+        self.assertIn("-S res:1080,ext:mp4:m4a", args)
+        self.assertIn("--remux-video mp4", args)
+        self.assertNotIn("-S", self.args())
+
+    def test_muted_video_never_keeps_sound(self):
+        args = self.args(mode="muted")
+        self.assertIn("-f bv/bv*/b", args)
+        self.assertIn("Metadata+ffmpeg_o:-an", args)
+
+    def test_audio_choices(self):
+        self.assertIn("--audio-format mp3 --audio-quality 192K", self.args(mode="audio", audioBitrate="192"))
+        self.assertIn("-S abr:128", self.args(mode="audio", audioFormat="opus", audioBitrate="128"))
+        self.assertNotIn("abr", self.args(mode="audio", audioFormat="flac", audioBitrate="128"))
+        # Leftover video choices must not leak into an audio download.
+        self.assertNotIn("subs", self.args(mode="audio", subtitles="embed"))
+
+    def test_extras(self):
+        self.assertIn("--embed-subs", self.args(subtitles="embed"))
+        self.assertIn("--convert-subs srt", self.args(subtitles="file"))
+        self.assertIn("--embed-thumbnail", self.args(embed=True))
+        self.assertNotIn("--embed-thumbnail", self.args(embed=True, mode="audio", audioFormat="wav"))
+        self.assertIn("--limit-rate 2M", self.args(rateLimit="2M"))
+        self.assertIn("--sponsorblock-remove", self.args(sponsorblock=True))
+
+    def test_clip(self):
+        self.assertIn("--download-sections *90-120", self.args(clipStart=90, clipEnd=120))
+        self.assertIn("--download-sections *90-inf", self.args(clipStart=90))
+        self.assertIn("--download-sections *0-5", self.args(clipEnd=5))
+        self.assertNotIn("--sponsorblock-remove", self.args(clipEnd=5, sponsorblock=True))
+
+    def test_versions_of_one_video_get_different_names(self):
+        versions = [
+            {},
+            {"mode": "muted"},
+            {"clipStart": 1},
+            {"clipStart": 1, "clipEnd": 2},
+            {"sponsorblock": True},
+            {"mode": "audio"},
+            {"mode": "audio", "audioBitrate": "128"},
+        ]
+        names = {host.output_template(request(**version)) for version in versions}
+        self.assertEqual(len(names), len(versions))
 
     def test_node_only_for_versions_that_know_the_option(self):
         old = host.build_args(request(), version="2025.10.22", node="/bin/node")
@@ -98,10 +153,14 @@ class Consistency(unittest.TestCase):
         self.assertEqual(json.loads(self.read("package.json"))["version"], host.VERSION)
         self.assertEqual(json.loads(self.read("extension/manifest.json"))["version"], host.VERSION)
 
-    def test_presets_and_cookie_browsers(self):
-        presets, browsers = self.read("extension/lib/presets.js").split("COOKIE_BROWSERS")
-        self.assertEqual(re.findall(r'id: "(\w+)"', presets), list(host.PRESETS))
-        self.assertEqual(set(re.findall(r'id: "(\w+)"', browsers)), host.COOKIE_BROWSERS)
+    def test_choices(self):
+        url = (ROOT / "extension/lib/formats.js").as_uri()
+        code = f"import {{ CHOICES }} from {json.dumps(url)}; console.log(JSON.stringify(CHOICES))"
+        result = subprocess.run(
+            ["node", "--input-type=module", "-e", code], capture_output=True, check=True, encoding="utf-8"
+        )
+        choices = {name: [item["id"] for item in items] for name, items in json.loads(result.stdout).items()}
+        self.assertEqual(choices, host.CHOICES)
 
     def test_protocol_and_host_name(self):
         native = self.read("extension/lib/native.js")
@@ -148,7 +207,6 @@ class HostProcess(unittest.TestCase):
             type="download",
             id=job_id,
             url=f"https://example.com/{path}",
-            preset="best",
             outputDir=self.dir.name,
         )
 

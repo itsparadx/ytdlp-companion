@@ -50,5 +50,5 @@ test("formatting", () => {
   assert.equal(formatEta(65), "1:05 left");
   assert.equal(formatEta(3725), "1:02:05 left");
   assert.equal(describeJob({ status: "running", percent: 42.9, speed: 2e6, eta: 9 }), "42% · 2.0 MB/s · 0:09 left");
-  assert.equal(describeJob({ status: "done", fileCount: 3 }), "Saved 3 files");
+  assert.equal(describeJob({ status: "done", fileCount: 3, label: "MP3" }), "Saved 3 files · MP3");
 });
