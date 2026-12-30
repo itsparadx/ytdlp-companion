@@ -5,7 +5,7 @@ import zipfile
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-FILES = ["install.py", "install.bat", "README.md", "host/ytdlp_companion_host.py"]
+FILES = ["install.py", "install.bat", "README.md", "LICENSE", "host/ytdlp_companion_host.py"]
 
 
 def build() -> Path:

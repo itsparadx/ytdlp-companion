@@ -53,3 +53,7 @@ break progress reporting; put your options in `extraArgs`.
 
 Nothing is collected. The extension sees a tab's address only when you click it or
 its menu item, and talks only to the helper on your computer.
+
+## License
+
+[MIT](LICENSE)

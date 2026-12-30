@@ -1,6 +1,7 @@
 {
   "name": "ytdlp-companion",
   "version": "1.0.1",
+  "license": "MIT",
   "private": true,
   "type": "module",
   "engines": { "node": ">=22" },
