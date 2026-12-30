@@ -1,6 +1,6 @@
 // End-to-end check: real browser, real helper, real yt-dlp, local video files.
 //
-//   node tests/e2e.mjs [--browser path] [--ytdlp path] [--out folder]
+//   node tests/e2e.mjs [--browser path] [--ytdlp path] [--python path] [--out folder]
 //
 // Needs ffmpeg, Python and yt-dlp. It registers the helper for the current user
 // and removes it again, so run the installer afterwards if you use the extension.
@@ -17,7 +17,12 @@ import { parseArgs } from "node:util";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const { values: options } = parseArgs({
-  options: { browser: { type: "string" }, ytdlp: { type: "string" }, out: { type: "string" } },
+  options: {
+    browser: { type: "string" },
+    ytdlp: { type: "string" },
+    python: { type: "string" },
+    out: { type: "string" },
+  },
 });
 const browserPath =
   options.browser ??
@@ -34,7 +39,7 @@ const shots = path.resolve(options.out ?? path.join(work, "shots"));
 const videos = path.join(work, "videos");
 const base = path.join(work, "app");
 
-const python = process.platform === "win32" ? "python" : "python3";
+const python = options.python ?? (process.platform === "win32" ? "python" : "python3");
 const installer = (...args) =>
   execFileSync(python, [path.join(ROOT, "install.py"), "--base-dir", base, ...args], { encoding: "utf8" });
 installer("--uninstall"); // start without a registered helper; installed files are not touched

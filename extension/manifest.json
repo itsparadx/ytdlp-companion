@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "yt-dlp Companion",
-  "version": "1.1.2",
+  "version": "1.2.0",
   "description": "Send the current page or a link to yt-dlp on your own computer.",
   "key": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAic75TvXA6n4Ea5zl2p4mIQwzrASx8us2x91HxeDdmv5sQ1Cj7Pxbrkr3GXjC8d7QGRCNxEMcv73CaI/MHnX7YrISJMe0WsuKKfGU6DTG6pOfhXetEzq2MVnLNHO9n3Ar5NFQIbjaIaAd2Qhp+2nQHcfFNwn4nEWjhqrO+TQqRtOQZfkp+I7TS7N1T1twnz/xlWlKuCJgj9EkgttLxjFZJxxGTPYylOzghfbdajUq2tR6A8t0tz/jHmP3g0qkv5ZsXOGcJ8HlKFi5zqMKeEpS4dnaQhhUTEXubMeAHepUwe3A0p8EuSxEb7ApagTFDDp52oE8gOLVDcmhANgT/XJl9wIDAQAB",
   "minimum_chrome_version": "123",

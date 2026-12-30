@@ -98,7 +98,7 @@ async function checkHost() {
     showStatus("Not connected", "bad");
     showSetup(
       error.kind === "missing"
-        ? "The helper program is not running. Run install.bat (Windows) or install.py from the yt-dlp Companion download, then check again."
+        ? "The helper program is not running. Run the yt-dlp Companion setup file (Windows) or install.py, then check again."
         : error.message,
     );
   }

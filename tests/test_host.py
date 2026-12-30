@@ -270,6 +270,31 @@ class HostProcess(unittest.TestCase):
 
 
 class Install(unittest.TestCase):
+    def winget_calls(self, *missing_each_time):
+        """The packages get_tools installs, given what is missing at each look."""
+        with (
+            mock.patch.object(install, "missing_tools", side_effect=missing_each_time),
+            mock.patch.object(install.shutil, "which", return_value="winget"),
+            mock.patch.object(install.subprocess, "run") as run,
+            mock.patch("builtins.print"),
+        ):
+            install.get_tools()
+        return [call.args[0][call.args[0].index("--id") + 1] for call in run.call_args_list]
+
+    def test_installs_only_missing_tools(self):
+        everything = ["yt-dlp", "ffmpeg", "Deno"]
+        self.assertEqual(self.winget_calls([], [], []), [])
+        self.assertEqual(self.winget_calls(everything, [], []), ["yt-dlp.yt-dlp"])
+        self.assertEqual(self.winget_calls(["ffmpeg"], ["ffmpeg"], []), ["yt-dlp.FFmpeg"])
+        self.assertEqual(
+            self.winget_calls(everything, everything, everything),
+            ["yt-dlp.yt-dlp", "yt-dlp.FFmpeg", "DenoLand.Deno"],
+        )
+
+    def test_setup_file_knows_the_exit_code(self):
+        script = (ROOT / "windows/setup.iss").read_text(encoding="utf-8")
+        self.assertIn(f"ToolsMissing = {install.TOOLS_MISSING};", script)
+
     def test_extension_id_shape(self):
         self.assertRegex(install.extension_id(ROOT / "extension/manifest.json"), r"^[a-p]{32}$")
 

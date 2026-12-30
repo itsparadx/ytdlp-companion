@@ -19,22 +19,34 @@ have the right to download.
 
 ## Install
 
+### Windows
+
+1. Download **`ytdlp-companion-setup-….exe`** from the
+   [latest release](https://github.com/itsparadx/ytdlp-companion/releases/latest) and run it.
+   It also gets yt-dlp, ffmpeg and Deno if you do not have them.
+2. Follow the last page of the setup to add the extension to your browser.
+
+Windows may say that it protected your PC, because the file is not signed. If you
+downloaded it from the link above, choose **More info**, then **Run anyway**.
+
+To update, run the newer setup file. To remove it, uninstall **yt-dlp Companion** in
+Windows' settings and remove the extension in the browser.
+
+### macOS and Linux
+
 You need [Python](https://www.python.org/downloads/) 3.10 or newer, and yt-dlp with
-ffmpeg and Deno:
+ffmpeg and Deno: `brew install yt-dlp ffmpeg deno` on macOS, or see the
+[yt-dlp wiki](https://github.com/yt-dlp/yt-dlp/wiki/Installation) for Linux.
 
-- Windows: `winget install yt-dlp.yt-dlp` (brings ffmpeg and Deno along)
-- macOS: `brew install yt-dlp ffmpeg deno`
-- Linux: see the [yt-dlp wiki](https://github.com/yt-dlp/yt-dlp/wiki/Installation)
-
-Then:
-
-1. Unzip the [latest release](https://github.com/itsparadx/ytdlp-companion/releases/latest) and run `install.bat` (Windows) or `python3 install.py`.
+1. Unzip `ytdlp-companion-….zip` from the
+   [latest release](https://github.com/itsparadx/ytdlp-companion/releases/latest) and run
+   `python3 install.py`.
 2. Open `chrome://extensions` and turn on **Developer mode**.
 3. Choose **Load unpacked** and paste the folder the installer printed.
 
-To update, run the new release's installer and press the reload arrow on the
-extension's card. To remove it, run `python install.py --uninstall` and remove the
-extension in the browser.
+To update, do step 1 again and press the reload arrow on the extension's card. To
+remove it, run `python3 install.py --uninstall` and remove the extension in the browser.
+The zip works on Windows too, with `install.bat`.
 
 ## Good to know
 
@@ -49,8 +61,7 @@ extension in the browser.
 - **Downloads suddenly fail:** sites change often. Update yt-dlp, either with the
   button in Settings or the way you installed it.
 - **"Downloads are blocked for now":** the popup explains what to do.
-- **"Not connected":** run the installer again, for example after moving or
-  upgrading Python.
+- **"Not connected":** run the setup file or `install.py` again.
 - **Anything else:** look at `host/host.log` in the install folder.
 
 ## Advanced settings

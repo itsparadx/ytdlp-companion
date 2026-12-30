@@ -10,6 +10,8 @@ popup.js / options.js --runtime messages--> background.js --native messaging--> 
   only send actions and render what is in session storage.
 - **`host/ytdlp_companion_host.py`** runs yt-dlp. Standard library only.
 - **`install.py`** copies both to a permanent folder and registers the helper.
+- **`windows/setup.iss`** is the Windows setup file. It brings its own copy of Python and
+  runs `install.py` with it, so keep install steps in `install.py`.
 
 ## Rules worth keeping
 
@@ -59,8 +61,12 @@ user to run the installer again.
   skips a download when a file of that name is already there.
 - **Test:** `npm test`. Before a release also run
   `npm run test:e2e -- --ytdlp path/to/yt-dlp`, which drives a real browser.
+- **Test the setup file** (Windows): `winget install JRSoftware.InnoSetup`, then
+  `npm run setup` and `python tests/check_setup.py`.
+- **Update the setup's Python:** change the version and checksum in
+  `scripts/build_setup.py`. Do this when Python has a security release.
 - **Release:** `npm run set-version 1.2.3`, commit, tag `v1.2.3`, push the tag. The
-  release workflow tests, packages and publishes the zip.
+  release workflow tests, packages and publishes the setup file and the zip.
 
 ## Browser stores
 

@@ -15,6 +15,7 @@ import hashlib
 import json
 import os
 import shutil
+import subprocess
 import sys
 from pathlib import Path
 
@@ -30,6 +31,11 @@ WINDOWS_KEYS = [
 ]
 MAC_DIRS = ["Google/Chrome", "Microsoft Edge", "Chromium", "BraveSoftware/Brave-Browser"]
 LINUX_DIRS = ["google-chrome", "microsoft-edge", "chromium", "BraveSoftware/Brave-Browser"]
+
+
+# In this order: the first one brings the others along.
+WINGET_PACKAGES = {"yt-dlp": "yt-dlp.yt-dlp", "ffmpeg": "yt-dlp.FFmpeg", "Deno": "DenoLand.Deno"}
+TOOLS_MISSING = 3  # exit code of --get-tools; windows/setup.iss knows it too
 
 
 def default_base_dir() -> Path:
@@ -126,19 +132,45 @@ def uninstall(base: Path) -> None:
         base.rmdir()
 
 
-def report_tools() -> None:
+def missing_tools() -> list[str]:
     sys.path.insert(0, str(SOURCE / "host"))
     import ytdlp_companion_host as host
 
-    ytdlp = bool(host.find_ytdlp(host.load_config()))
-    ffmpeg = bool(host.find_tool("ffmpeg"))
-    runtime = bool(host.find_tool("deno") or host.find_tool("node"))
-    print(f"\n  yt-dlp      {'found' if ytdlp else 'MISSING (required)'}")
-    print(f"  ffmpeg      {'found' if ffmpeg else 'missing (needed for HD video and audio)'}")
-    print(f"  Deno/Node   {'found' if runtime else 'missing (needed for YouTube)'}")
-    if not (ytdlp and ffmpeg and runtime):
+    found = {
+        "yt-dlp": host.find_ytdlp(host.load_config()),
+        "ffmpeg": host.find_tool("ffmpeg"),
+        "Deno": host.find_tool("deno") or host.find_tool("node"),
+    }
+    return [name for name, path in found.items() if not path]
+
+
+def get_tools() -> None:
+    """Install what is missing with winget, which comes with Windows."""
+    winget = shutil.which("winget") or shutil.which(
+        "winget", path=str(Path(os.environ["LOCALAPPDATA"]) / "Microsoft/WindowsApps")
+    )
+    if not winget:
+        return
+    for name, package in WINGET_PACKAGES.items():
+        # Look again each time: yt-dlp's package brings the other two along.
+        if name in missing_tools():
+            print(f"Installing {name}...", flush=True)
+            command = [winget, "install", "--id", package, "--exact", "--source", "winget"]
+            command += ["--silent", "--disable-interactivity"]
+            command += ["--accept-package-agreements", "--accept-source-agreements"]
+            subprocess.run(command, stdin=subprocess.DEVNULL)
+
+
+def report_tools(missing: list[str]) -> None:
+    needed_for = {"yt-dlp": "required", "ffmpeg": "for HD video and audio", "Deno": "for YouTube"}
+    print()
+    for name, reason in needed_for.items():
+        print(f"  {name:<8} {f'MISSING ({reason})' if name in missing else 'found'}")
+    if missing:
         if os.name == "nt":
-            hint = "winget install yt-dlp.yt-dlp"
+            hint = " and ".join(f"winget install {WINGET_PACKAGES[name]}" for name in missing)
+            if "yt-dlp" in missing:
+                hint = "winget install yt-dlp.yt-dlp"
         elif sys.platform == "darwin":
             hint = "brew install yt-dlp ffmpeg deno"
         else:
@@ -158,7 +190,14 @@ def main() -> None:
         default=[],
         help="also allow this extension id (for a store build); can be repeated",
     )
+    parser.add_argument(
+        "--get-tools",
+        action="store_true",
+        help="on Windows, also install yt-dlp, ffmpeg and Deno where missing",
+    )
     options = parser.parse_args()
+    # Paths may hold characters that a redirected output cannot show.
+    sys.stdout.reconfigure(errors="replace")
     base = (options.base_dir or default_base_dir()).expanduser().resolve()
 
     if options.uninstall:
@@ -168,7 +207,10 @@ def main() -> None:
 
     pinned_id = install(base, options.extension_id)
     print(f"Installed to {base}")
-    report_tools()
+    if options.get_tools and os.name == "nt":
+        get_tools()
+    missing = missing_tools()
+    report_tools(missing)
     print(
         "\nLast step, in Chrome, Edge or Brave:\n"
         "  1. Open chrome://extensions and turn on Developer mode.\n"
@@ -177,6 +219,8 @@ def main() -> None:
         "  Updating? Press the reload arrow on the extension's card instead.\n"
         f"\n  Extension id: {pinned_id}"
     )
+    if options.get_tools and missing:
+        sys.exit(TOOLS_MISSING)
 
 
 if __name__ == "__main__":

@@ -23,3 +23,12 @@ jobs:
           python-version: ${{ matrix.python }}
       - run: npm test
       - run: npm run package
+  setup:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.14"
+      - run: npm run setup
+      - run: python tests/check_setup.py --tools

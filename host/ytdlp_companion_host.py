@@ -31,7 +31,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from urllib.parse import urlsplit
 
-VERSION = "1.1.2"
+VERSION = "1.2.0"
 PROTOCOL = 2
 
 MAX_MESSAGE_BYTES = 1024 * 1024
