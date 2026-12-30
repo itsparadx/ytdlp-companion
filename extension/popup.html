@@ -8,41 +8,53 @@
     <script type="module" src="popup.js"></script>
   </head>
   <body>
-    <form id="form">
+    <header>
+      <img src="icons/48.png" alt="" />
+      <h1>yt-dlp Companion</h1>
+      <button id="settings" class="quiet icon" type="button" aria-label="Settings" title="Settings" style="--icon: var(--icon-gear)"></button>
+    </header>
+
+    <form id="form" class="card">
       <label for="url" id="page-title">Web address</label>
       <input id="url" type="url" placeholder="Paste a web address" spellcheck="false" required />
       <div class="row">
-        <select id="preset" aria-label="Format"></select>
-        <button class="primary" id="download">Download</button>
+        <div class="select"><select id="preset" aria-label="Format"></select></div>
+        <button id="download" class="primary icon" style="--icon: var(--icon-download)">Download</button>
       </div>
-      <label class="check"><input id="playlist" type="checkbox" /> Everything in the playlist or channel</label>
+      <label class="switch">
+        Everything in the playlist or channel
+        <input id="playlist" type="checkbox" role="switch" />
+      </label>
       <p id="message" class="bad small" role="alert" hidden></p>
     </form>
 
-    <section id="setup" hidden>
+    <section id="setup" class="card" hidden>
       <h2>Finish setting up</h2>
-      <p id="setup-text"></p>
+      <p id="setup-text" class="muted"></p>
       <button id="recheck" type="button">Check again</button>
     </section>
 
-    <section id="downloads" aria-label="Downloads" hidden>
+    <section id="downloads" class="card" aria-labelledby="downloads-title" hidden>
+      <div class="list-head">
+        <h2 id="downloads-title">Downloads</h2>
+        <button id="clear" class="quiet" type="button" hidden>Clear finished</button>
+      </div>
       <ul id="jobs"></ul>
     </section>
 
     <footer class="small">
-      <span id="status" class="muted">Connecting</span>
-      <button id="clear" class="link" type="button" hidden>Clear finished</button>
-      <button id="settings" class="link" type="button">Settings</button>
+      <p id="status" class="muted" role="status">Connecting</p>
     </footer>
 
     <template id="job-template">
       <li>
-        <p class="title"></p>
-        <progress max="100" hidden></progress>
-        <div class="row">
+        <span class="badge icon" aria-hidden="true"></span>
+        <div>
+          <p class="title"></p>
           <p class="state small muted"></p>
-          <button class="link small action" type="button"></button>
         </div>
+        <button class="action quiet" type="button"></button>
+        <progress max="100" hidden></progress>
       </li>
     </template>
   </body>

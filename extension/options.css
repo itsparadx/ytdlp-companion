@@ -1,6 +1,18 @@
-main { display: grid; gap: 20px; justify-items: start; max-width: 520px; margin: 0 auto; padding: 40px 20px; }
-h1 { font-size: 24px; }
-h2 { margin-top: 12px; font-size: 17px; }
-.field { display: grid; gap: 5px; width: 100%; }
-.field label { font-weight: 600; }
-#saved, #update-result { min-height: 1.45em; overflow-wrap: anywhere; }
+main { display: grid; gap: 18px; max-width: 600px; margin: 0 auto; padding: 48px 20px 64px; }
+
+header { display: flex; gap: 14px; align-items: center; margin-bottom: 6px; }
+header img { width: 44px; height: 44px; }
+header h1 { font-size: 24px; line-height: 1.2; }
+
+.card > * { padding: 18px 20px; }
+.card > * + * { border-top: 1px solid var(--line); }
+.card h2 { font-size: 16px; }
+
+.field { display: grid; gap: 7px; }
+.field > label, .switch { font-weight: 600; }
+.field .small { max-width: 60ch; font-size: 13px; }
+
+.engine { display: flex; gap: 16px; align-items: center; justify-content: space-between; }
+#saved { min-height: 1.45em; padding-left: 4px; }
+#update-result { overflow-wrap: anywhere; }
+#update-result:empty { display: none; }

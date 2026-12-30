@@ -16,6 +16,11 @@ const run = (type, data) => send(type, data).then(() => showError(null), showErr
 
 // --- Helper status ------------------------------------------------------------
 
+function showStatus(text, state) {
+  $("status").textContent = text;
+  $("status").dataset.state = state;
+}
+
 function showSetup(text) {
   $("setup-text").textContent = text;
   $("setup").hidden = !text;
@@ -23,24 +28,23 @@ function showSetup(text) {
 }
 
 async function checkHost() {
-  $("status").textContent = "Connecting";
+  showStatus("Connecting", "busy");
   try {
     const info = await send("status");
     if (info.protocol !== PROTOCOL) {
-      $("status").textContent = "Update needed";
+      showStatus("Update needed", "bad");
       showSetup("The extension and the helper are different versions. Run the installer again, then reload the extension.");
     } else if (!info.ytDlpVersion) {
-      $("status").textContent = "yt-dlp not found";
+      showStatus("yt-dlp not found", "bad");
       showSetup("yt-dlp is not installed. On Windows, run “winget install yt-dlp.yt-dlp” in a terminal, then check again.");
     } else {
       showSetup("");
       const missing = [!info.ffmpeg && "ffmpeg", !info.jsRuntime && "Deno"].filter(Boolean);
-      $("status").textContent = missing.length
-        ? `Missing ${missing.join(" and ")}: some formats won't work`
-        : `yt-dlp ${info.ytDlpVersion}`;
+      if (missing.length) showStatus(`Missing ${missing.join(" and ")}: some formats won't work`, "warn");
+      else showStatus(`yt-dlp ${info.ytDlpVersion}`, "ok");
     }
   } catch (error) {
-    $("status").textContent = "Not connected";
+    showStatus("Not connected", "bad");
     showSetup(
       error.kind === "missing"
         ? "The helper program is not running. Run install.bat (Windows) or install.py from the yt-dlp Companion download, then check again."
@@ -58,6 +62,7 @@ function actionFor(job) {
 }
 
 function fillJob(item, job) {
+  item.dataset.status = job.status;
   item.querySelector(".title").textContent = job.title;
   item.querySelector(".title").title = job.title;
 
@@ -69,6 +74,7 @@ function fillJob(item, job) {
 
   const state = item.querySelector(".state");
   state.textContent = describeJob(job);
+  state.title = job.error ?? ""; // long errors are cut off in the list
   state.classList.toggle("bad", job.status === "error");
   state.classList.toggle("muted", job.status !== "error");
 

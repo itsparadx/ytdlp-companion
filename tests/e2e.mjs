@@ -33,6 +33,12 @@ const work = mkdtempSync(path.join(tmpdir(), "ytc-e2e-"));
 const shots = path.resolve(options.out ?? path.join(work, "shots"));
 const videos = path.join(work, "videos");
 const base = path.join(work, "app");
+
+const python = process.platform === "win32" ? "python" : "python3";
+const installer = (...args) =>
+  execFileSync(python, [path.join(ROOT, "install.py"), "--base-dir", base, ...args], { encoding: "utf8" });
+installer("--uninstall"); // start without a registered helper; installed files are not touched
+
 for (const dir of [shots, videos, base]) mkdirSync(dir, { recursive: true });
 
 // --- Local site ---------------------------------------------------------------
@@ -120,6 +126,7 @@ async function attach(targetId) {
     await emulate("setDeviceMetricsOverride", { width, height: 100, deviceScaleFactor: 2, mobile: false });
     const height = await evaluate("document.body.scrollHeight");
     await emulate("setDeviceMetricsOverride", { width, height, deviceScaleFactor: 2, mobile: false });
+    await sleep(300); // let color transitions finish
     const { data } = await cdp("Page.captureScreenshot", { format: "png" }, sessionId);
     writeFileSync(path.join(shots, `${name}.png`), Buffer.from(data, "base64"));
   };
@@ -133,16 +140,13 @@ async function open(url) {
   return page;
 }
 
-const python = process.platform === "win32" ? "python" : "python3";
-const installer = (...args) =>
-  execFileSync(python, [path.join(ROOT, "install.py"), "--base-dir", base, ...args], { encoding: "utf8" });
 const step = (name) => console.log(`ok  ${name}`);
 
 try {
   const { id } = await cdp("Extensions.loadUnpacked", { path: path.join(ROOT, "extension") });
   const popup = await open(`chrome-extension://${id}/popup.html`);
   await popup.waitFor("!document.getElementById('setup').hidden", "setup help");
-  await popup.shoot("setup", 360);
+  await popup.shoot("setup", 380);
   step("shows setup help while the helper is missing");
 
   if (options.ytdlp) {
@@ -181,8 +185,8 @@ try {
   await start("slow.mp4");
   await state("slow", "%");
   await sleep(1500);
-  await popup.shoot("popup-light", 360);
-  await popup.shoot("popup-dark", 360, "dark");
+  await popup.shoot("popup-light", 380);
+  await popup.shoot("popup-dark", 380, "dark");
   await popup.evaluate(`${row("slow")}.querySelector('.action').click()`);
   await state("slow", "Canceled", 15_000);
   step("shows progress and cancels");
@@ -201,7 +205,8 @@ try {
 
   const settings = await open(`chrome-extension://${id}/options.html`);
   await settings.waitFor("document.getElementById('version').textContent.startsWith('Version')", "version");
-  await settings.shoot("settings", 720);
+  await settings.shoot("settings-light", 720);
+  await settings.shoot("settings-dark", 720, "dark");
   step("settings page shows the yt-dlp version");
 
   assert.deepEqual(problems, []);
