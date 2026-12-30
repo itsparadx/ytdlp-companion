@@ -61,8 +61,11 @@ function showStatus(text, state) {
   $("status").dataset.state = state;
 }
 
-function showSetup(text) {
+function showSetup(text, { title = "Finish setting up", reload = false } = {}) {
+  $("setup-title").textContent = title;
   $("setup-text").textContent = text;
+  $("recheck").hidden = reload;
+  $("reload").hidden = !reload;
   $("setup").hidden = !text;
   $("download").disabled = Boolean(text);
 }
@@ -71,7 +74,15 @@ async function checkHost() {
   showStatus("Connecting", "busy");
   try {
     const info = await send("status");
-    if (info.protocol !== PROTOCOL) {
+    // Chrome reads this page from disk each time, but keeps running the old
+    // background code and manifest until the extension is reloaded.
+    if (info.hostVersion !== chrome.runtime.getManifest().version) {
+      showStatus("Reload needed", "warn");
+      showSetup(
+        "The extension was updated. Reload it to start using the new version. Running downloads will stop. If this message comes back, run the installer again.",
+        { title: "Almost done", reload: true },
+      );
+    } else if (info.protocol !== PROTOCOL) {
       showStatus("Update needed", "bad");
       showSetup("The extension and the helper are different versions. Run the installer again, then reload the extension.");
     } else if (!info.ytDlpVersion) {
@@ -127,6 +138,34 @@ function fillJob(item, job) {
   }
 }
 
+// What the popup offers for each error code of the helper.
+const PROBLEMS = {
+  blocked: {
+    title: "Downloads are blocked for now",
+    button: "Use my account instead",
+    action: () => chrome.tabs.create({ url: "options.html#cookiesFrom" }),
+  },
+  cookies: {
+    title: "Couldn't read your cookies",
+    button: "Try again without cookies",
+    action: async (job) => {
+      await saveSettings({ cookiesFrom: "" });
+      await run("retry", { id: job.id });
+    },
+  },
+};
+
+/** Explains the newest download's problem, if it is one the user can solve. */
+function showProblem(job) {
+  const problem = job?.status === "error" ? PROBLEMS[job.code] : null;
+  $("problem").hidden = !problem;
+  if (!problem) return;
+  $("problem-title").textContent = problem.title;
+  $("problem-text").textContent = job.error;
+  $("problem-action").textContent = problem.button;
+  $("problem-action").onclick = () => problem.action(job);
+}
+
 function render(jobs) {
   // Reuse rows so that keyboard focus survives progress updates.
   const rows = new Map([...$("jobs").children].map((item) => [item.dataset.id, item]));
@@ -140,6 +179,7 @@ function render(jobs) {
   if (next.length !== current.length || next.some((item, i) => item !== current[i])) {
     $("jobs").replaceChildren(...next);
   }
+  showProblem(jobs[0]);
   $("downloads").hidden = !jobs.length;
   $("clear").hidden = jobs.every(isActive);
 }
@@ -166,6 +206,7 @@ form.addEventListener("submit", (event) => {
 $("clear").addEventListener("click", () => run("clear"));
 $("settings").addEventListener("click", () => chrome.runtime.openOptionsPage());
 $("recheck").addEventListener("click", checkHost);
+$("reload").addEventListener("click", () => chrome.runtime.reload());
 chrome.storage.session.onChanged.addListener(({ jobs }) => jobs && render(jobs.newValue ?? []));
 
 checkHost();

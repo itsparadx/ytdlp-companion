@@ -19,7 +19,7 @@ import ytdlp_companion_host as host  # noqa: E402
 
 def request(**changes):
     return host.parse_request(
-        {"url": "https://example.com/v", "outputDir": tempfile.gettempdir()} | changes
+        {"url": "https://example.com/v", "mode": "video", "outputDir": tempfile.gettempdir()} | changes
     )
 
 
@@ -27,6 +27,10 @@ class ParseRequest(unittest.TestCase):
     def test_accepts_a_normal_request(self):
         self.assertEqual(request().url, "https://example.com/v")
         self.assertFalse(request().playlist)
+
+    def test_old_background_code_is_told_to_reload(self):
+        with self.assertRaisesRegex(host.RequestError, "reload"):
+            host.parse_request({"url": "https://example.com/v", "preset": "best"})
 
     def test_rejects_bad_input(self):
         bad = [
@@ -63,6 +67,7 @@ class BuildArgs(unittest.TestCase):
         self.assertIn("--playlist-items", host.build_args(request()))
         args = host.build_args(request(playlist=True))
         self.assertIn("--yes-playlist", args)
+        self.assertIn("--sleep-interval", args)
         self.assertNotIn("--playlist-items", args)
 
     def args(self, **changes):
@@ -130,6 +135,16 @@ class Helpers(unittest.TestCase):
         lines = ["noise", "ERROR: Gone; please report this issue on x", "more"]
         self.assertEqual(host.clean_error(lines), "Gone")
         self.assertTrue(host.clean_error([]))
+        bot = "ERROR: [youtube] x: Sign in to confirm you\u2019re not a bot. Use --cookies-from-browser"
+        self.assertIn("YouTube is refusing", host.explain_error(host.clean_error([bot]))[1])
+        self.assertIn("This site", host.explain_error("[generic] x: HTTP Error 429: Too Many Requests")[1])
+        for text in (
+            "Could not copy Chrome cookie database. See https://example.com",
+            "could not find brave cookies database in \"C:/x\"",
+            "Failed to decrypt with DPAPI",
+        ):
+            self.assertEqual(host.explain_error(text)[0], "cookies", text)
+        self.assertIsNone(host.explain_error("[youtube] x: Video unavailable"))
 
 
 class FindTool(unittest.TestCase):
@@ -207,6 +222,7 @@ class HostProcess(unittest.TestCase):
             type="download",
             id=job_id,
             url=f"https://example.com/{path}",
+            mode="video",
             outputDir=self.dir.name,
         )
 
@@ -231,6 +247,11 @@ class HostProcess(unittest.TestCase):
     def test_failed_download(self):
         self.download("fail")
         self.assertEqual(self.read_until("done", "error")[-1]["error"], "Video unavailable")
+
+    def test_blocked_download(self):
+        self.download("blocked")
+        last = self.read_until("done", "error")[-1]
+        self.assertEqual(last["code"], "blocked")
 
     def test_cancel(self):
         self.download("slow")

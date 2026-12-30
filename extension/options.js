@@ -44,4 +44,5 @@ $("update").addEventListener("click", async () => {
   }
 });
 
+if (location.hash === "#cookiesFrom") $("cookiesFrom").focus();
 showVersion();

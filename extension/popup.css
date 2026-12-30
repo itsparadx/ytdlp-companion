@@ -33,12 +33,12 @@ details[open] summary::before { rotate: 180deg; }
 /* The options need the room; the list is back once they are closed. */
 form:has(details[open]) ~ #downloads { display: none; }
 
-#setup { display: grid; gap: 8px; justify-items: start; padding: 12px; border-color: color-mix(in srgb, var(--warn) 45%, var(--line)); }
-#setup h2 { font-size: 14px; }
+.notice { display: grid; gap: 8px; justify-items: start; padding: 12px; border-color: color-mix(in srgb, var(--warn) 45%, var(--line)); }
+.notice h2 { font-size: 14px; }
 
 /* Downloads */
 
-#downloads { display: flex; flex: 0 1 auto; flex-direction: column; min-height: 0; overflow: hidden; }
+#downloads { display: flex; flex: 0 1 auto; flex-direction: column; min-height: 102px; overflow: hidden; } /* at least one row */
 .list-head { display: flex; align-items: center; justify-content: space-between; min-height: 40px; padding: 0 6px 0 12px; }
 .list-head h2 { font-size: 13px; }
 #jobs { max-height: 220px; margin: 0; padding: 0; overflow-y: auto; list-style: none; scrollbar-width: thin; }

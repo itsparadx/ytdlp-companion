@@ -36,8 +36,14 @@ Extension to helper:
 Helper to extension:
 
 - `{type: "reply", requestId, result}` or `{type: "reply", requestId, error}`
-- `{type: "job", id, status, title?, percent?, speed?, eta?, file?, fileCount?, error?}`
+- `{type: "job", id, status, title?, percent?, speed?, eta?, file?, fileCount?, error?, code?}`
   with status `queued`, `running`, `processing`, `done`, `error` or `canceled`
+- `code` marks errors the user can solve. The helper sets it in `explain_error`, and
+  `PROBLEMS` in `popup.js` holds the title and button for each code.
+
+After an update, Chrome shows the new popup but keeps running the old background code
+until the extension is reloaded. The popup therefore compares the helper's version
+with the running manifest and offers a reload button.
 
 Users update the two halves separately. If a change would break an older other
 half, raise `PROTOCOL` in both `native.js` and the helper; the popup then asks the

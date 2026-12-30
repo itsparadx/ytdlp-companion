@@ -7,7 +7,7 @@
 
 import assert from "node:assert/strict";
 import { execFileSync, spawn } from "node:child_process";
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
+import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
 import http from "node:http";
 import { tmpdir } from "node:os";
 import path from "node:path";
@@ -59,6 +59,7 @@ const server = http.createServer(async (req, res) => {
     res.writeHead(200, { "Content-Type": "text/vtt" });
     return res.end("WEBVTT\n\n00:00.000 --> 00:02.000\nHello\n");
   }
+  if (req.url.startsWith("/busy")) return res.writeHead(429).end();
   if (req.url.startsWith("/missing")) return res.writeHead(404).end();
   res.writeHead(200, { "Content-Type": "video/mp4", "Content-Length": bytes.length });
   if (req.method === "HEAD") return res.end();
@@ -144,15 +145,24 @@ async function attach(targetId) {
 async function open(url) {
   const { targetId } = await cdp("Target.createTarget", { url });
   const page = await attach(targetId);
-  await page.waitFor("document.readyState === 'complete'", `load ${url}`);
+  await page.waitFor(`location.href === ${JSON.stringify(url)} && document.readyState === 'complete'`, `load ${url}`);
   return page;
 }
 
 const step = (name) => console.log(`ok  ${name}`);
 
 try {
-  const { id } = await cdp("Extensions.loadUnpacked", { path: path.join(ROOT, "extension") });
-  const popup = await open(`chrome-extension://${id}/popup.html`);
+  // Without developer mode, Chrome disables unpacked extensions when they reload.
+  const extensionsPage = await open("chrome://extensions/");
+  await extensionsPage.evaluate("chrome.developerPrivate.updateProfileConfiguration({ inDeveloperMode: true })");
+
+  // Loaded as an older version first, to test what happens after an update.
+  const loaded = path.join(work, "extension");
+  cpSync(path.join(ROOT, "extension"), loaded, { recursive: true });
+  const manifest = readFileSync(path.join(loaded, "manifest.json"), "utf8");
+  writeFileSync(path.join(loaded, "manifest.json"), manifest.replace(/"version": "[^"]+"/, '"version": "0.0.1"'));
+  const { id } = await cdp("Extensions.loadUnpacked", { path: loaded });
+  let popup = await open(`chrome-extension://${id}/popup.html`);
   await popup.waitFor("!document.getElementById('setup').hidden", "setup help");
   await popup.shoot("setup", 380);
   step("shows setup help while the helper is missing");
@@ -165,7 +175,14 @@ try {
 
   await popup.evaluate(`chrome.storage.local.set({ outputDir: ${JSON.stringify(videos)} })`);
   await popup.evaluate("document.getElementById('recheck').click()");
+  await popup.waitFor("!document.getElementById('reload').hidden && document.getElementById('download').disabled", "reload prompt");
+  await popup.shoot("reload", 380);
+  writeFileSync(path.join(loaded, "manifest.json"), manifest); // what the installer does
+  await popup.evaluate("document.getElementById('reload').click()").catch(() => {}); // closes the page
+  await sleep(2000);
+  popup = await open(`chrome-extension://${id}/popup.html`);
   await popup.waitFor("document.getElementById('status').textContent.startsWith('yt-dlp 2')", "helper connection");
+  step("asks for a reload after an update, and the button does it");
   step("connects to the helper");
 
   // Sets the given fields as a user would; everything else goes back to normal.
@@ -229,6 +246,26 @@ try {
   assert.equal(results.lossless.codec, "flac");
   assert.equal(results.small.types, "audio,video");
   step("no sound, clip, subtitles, details, bitrate and FLAC give the right files");
+
+  await start("busy.mp4");
+  await state("busy", "Blocked for now");
+  await popup.waitFor("!document.getElementById('problem').hidden", "blocked notice");
+  await popup.shoot("blocked", 380);
+  await popup.shoot("blocked-dark", 380, "dark");
+  step("explains when a site blocks downloads");
+
+  // Shown from a made-up job, so that the test never reads a real browser's cookies.
+  await popup.evaluate(`(async () => {
+    const { jobs } = await chrome.storage.session.get("jobs");
+    await chrome.storage.local.set({ cookiesFrom: "chrome" });
+    await chrome.storage.session.set({ jobs: [{ ...jobs[0], code: "cookies", error: "Advice from the helper." }, ...jobs.slice(1)] });
+  })()`);
+  await popup.waitFor("document.getElementById('problem-title').textContent.includes('cookies')", "cookies notice");
+  await popup.shoot("cookies", 380);
+  await popup.evaluate("document.getElementById('problem-action').click()");
+  await popup.waitFor("chrome.storage.local.get('cookiesFrom').then((s) => s.cookiesFrom === '')", "cookies turned off");
+  await state("busy", "Blocked for now"); // it really tried again
+  step("offers to go on without cookies");
 
   await start("wrong.mp4", { clipStart: "5", clipEnd: "2" });
   await popup.waitFor("document.getElementById('message').textContent.includes('after the start')", "clip check");

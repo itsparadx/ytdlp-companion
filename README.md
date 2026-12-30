@@ -48,6 +48,7 @@ extension in the browser.
 
 - **Downloads suddenly fail:** sites change often. Update yt-dlp, either with the
   button in Settings or the way you installed it.
+- **"Downloads are blocked for now":** the popup explains what to do.
 - **"Not connected":** run the installer again, for example after moving or
   upgrading Python.
 - **Anything else:** look at `host/host.log` in the install folder.

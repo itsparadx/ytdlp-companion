@@ -1,9 +1,9 @@
 // Pure functions over the job list. A job is a plain object:
-// { id, url, title, format, label, playlist, clipStart, clipEnd, status, percent, speed, eta, file, fileCount, error }
+// { id, url, title, format, label, playlist, clipStart, clipEnd, status, percent, speed, eta, file, fileCount, error, code }
 
 export const MAX_JOBS = 30;
 const ACTIVE = new Set(["queued", "running", "processing"]);
-const FIELDS = ["status", "title", "percent", "speed", "eta", "file", "fileCount", "error"];
+const FIELDS = ["status", "title", "percent", "speed", "eta", "file", "fileCount", "error", "code"];
 
 export const isActive = (job) => ACTIVE.has(job.status);
 
@@ -82,6 +82,9 @@ export function describeJob(job) {
     case "canceled":
       return "Canceled";
     default:
+      // The popup explains these above the list.
+      if (job.code === "blocked") return "Blocked for now";
+      if (job.code === "cookies") return "Couldn't read cookies";
       return job.error || "Failed";
   }
 }

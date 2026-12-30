@@ -19,5 +19,8 @@ else:
     if url.endswith("/fail"):
         print("ERROR: Video unavailable; please report this issue on GitHub", flush=True)
         sys.exit(1)
+    if url.endswith("/blocked"):
+        print("ERROR: [youtube] x: Sign in to confirm you\u2019re not a bot. Use --cookies", flush=True)
+        sys.exit(1)
     print("[ytc-processing]", flush=True)
     print("[ytc-file]" + json.dumps("/videos/a.mp4"), flush=True)

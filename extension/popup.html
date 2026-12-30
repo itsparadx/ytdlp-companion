@@ -51,10 +51,17 @@
       </details>
     </form>
 
-    <section id="setup" class="card" hidden>
-      <h2>Finish setting up</h2>
+    <section id="setup" class="card notice" hidden>
+      <h2 id="setup-title">Finish setting up</h2>
       <p id="setup-text" class="muted"></p>
       <button id="recheck" type="button">Check again</button>
+      <button id="reload" class="primary" type="button" hidden>Reload extension</button>
+    </section>
+
+    <section id="problem" class="card notice" aria-labelledby="problem-title" hidden>
+      <h2 id="problem-title"></h2>
+      <p id="problem-text" class="muted"></p>
+      <button id="problem-action" type="button"></button>
     </section>
 
     <section id="downloads" class="card" aria-labelledby="downloads-title" hidden>

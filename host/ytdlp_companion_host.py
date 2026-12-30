@@ -31,7 +31,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from urllib.parse import urlsplit
 
-VERSION = "1.1.0"
+VERSION = "1.1.2"
 PROTOCOL = 2
 
 MAX_MESSAGE_BYTES = 1024 * 1024
@@ -112,6 +112,13 @@ def parse_request(message: dict) -> Request:
     if not valid:
         raise RequestError("Only http and https addresses can be downloaded.")
 
+    if "mode" not in message:
+        # Sent by background code from before 1.1.0. Guessing would save a video when
+        # the user asked for audio.
+        raise RequestError(
+            "The extension was updated but not reloaded. Press the reload arrow on its card "
+            "in chrome://extensions, then try again."
+        )
     choices = {}
     for name, allowed in CHOICES.items():
         value = message.get(name, allowed[0])
@@ -335,6 +342,8 @@ def build_args(
 ) -> list[str]:
     args = [
         "--ignore-config",
+        "--encoding",  # yt-dlp.exe ignores the PYTHONUTF8 we set
+        "utf-8",
         "--newline",
         "--progress",
         "--no-colors",
@@ -355,7 +364,12 @@ def build_args(
     audio = request.choices["mode"] == "audio"
     args += audio_args(request) if audio else video_args(request)
     # Without the playlist option one click must never fetch a whole channel.
-    args += ["--yes-playlist"] if request.playlist else ["--no-playlist", "--playlist-items", "1"]
+    if request.playlist:
+        # Pauses, because sites block connections that ask for too much at once.
+        args += ["--yes-playlist", "--sleep-requests", "0.75"]
+        args += ["--sleep-interval", "5", "--max-sleep-interval", "15", "--sleep-subtitles", "5"]
+    else:
+        args += ["--no-playlist", "--playlist-items", "1"]
     if request.embed:
         args += ["--embed-metadata", "--embed-chapters"]
         if not (audio and request.choices["audioFormat"] == "wav"):  # WAV has no covers
@@ -392,6 +406,24 @@ def clean_error(lines: list[str]) -> str:
     text = errors[-1].removeprefix("ERROR:").strip() if errors else "\n".join(lines[-3:])
     # Drop yt-dlp's "report this issue" boilerplate.
     return text.split("; please report this issue")[0][:600] or "yt-dlp stopped unexpectedly."
+
+
+def explain_error(error: str) -> tuple[str, str] | None:
+    """A code and advice for errors that users can do something about. The popup
+    shows a notice with a button for each code."""
+    lower = error.lower()
+    if "not a bot" in lower or "http error 429" in lower:
+        site = "YouTube" if error.startswith("[youtube") else "This site"
+        return "blocked", (
+            f"{site} is refusing your connection, usually after too many downloads. Turn off any "
+            "VPN and wait a few hours. Trying sooner can make it last longer."
+        )
+    if "cookie database" in lower or "cookies database" in lower or "dpapi" in lower:
+        return "cookies", (
+            "The browser chosen in Settings does not let yt-dlp read its cookies. On Windows, "
+            "usually only Firefox does. Most videos download fine without cookies."
+        )
+    return None
 
 
 def kill_tree(process: subprocess.Popen) -> None:
@@ -620,6 +652,8 @@ class Host:
             return "canceled", {}
         log.error("yt-dlp exited with %s: %s", process.returncode, " | ".join(other[-5:]))
         error = clean_error(other)
+        if explained := explain_error(error):
+            result["code"], error = explained
         if files:
             error = f"{len(files)} saved, but not everything worked: {error}"
         return "error", {**result, "error": error}
