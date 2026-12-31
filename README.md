@@ -6,6 +6,8 @@ It shows progress and lets you cancel, retry and find the file.
 
 **[Download the latest version](https://github.com/itsparadx/ytdlp-companion/releases/latest)**
 
+![A long yt-dlp command turns around and becomes the popup, which then saves a video as an MP3](https://raw.githubusercontent.com/itsparadx/ytdlp-companion/main/docs/images/explainer.webp)
+
 ![The popup in light mode with three downloads, and in dark mode with subtitles, start and end time and other options](https://raw.githubusercontent.com/itsparadx/ytdlp-companion/main/docs/images/popup.png)
 
 - **Video**, with or without sound, from 360p up to 4K and beyond, as MP4 or MKV
