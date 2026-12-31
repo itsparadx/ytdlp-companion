@@ -12,6 +12,7 @@ import path from "node:path";
 import { setTimeout as sleep } from "node:timers/promises";
 import { fileURLToPath } from "node:url";
 import { parseArgs } from "node:util";
+import { addSound } from "./sound.mjs";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const FPS = 30;
@@ -125,6 +126,7 @@ try {
     ffmpeg.stdin.end();
     const [code] = await once(ffmpeg, "close");
     if (code) throw new Error(`ffmpeg failed with ${code}`);
+    addSound(out);
     console.log(out);
   }
 } finally {
