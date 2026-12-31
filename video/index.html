@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8" />
+<title>yt-dlp Companion explainer</title>
+<link rel="stylesheet" href="scene.css" />
+<body>
+  <div id="stage"><div id="world">
+
+    <div id="logo" class="slab" style="--w:340px;--h:340px;--r:75px;--edge:#084f40;--depth:64">
+      <div class="face tile"></div>
+    </div>
+
+    <div id="terminal" class="slab" style="--w:940px;--h:430px;--r:18px;--edge:#050807;--depth:34">
+      <div class="face term">
+        <div class="bar"><i></i><i></i><i></i><span>Terminal</span></div>
+        <pre id="typed"></pre>
+      </div>
+    </div>
+
+    <div id="browser" class="slab" style="--w:1120px;--h:740px;--r:16px;--edge:#8fa69c;--depth:34">
+      <div class="face web">
+        <div class="tabs"><span class="tab">Holiday in Goa</span></div>
+        <div class="tools"><span class="omni">example.com/holiday-in-goa</span><img id="toolbar-icon" src="/extension/icons/48.png" alt="" /></div>
+        <div class="page">
+          <div class="player"><div class="sun"></div><div class="sea"></div><div class="sand"></div><div class="play"></div><div class="track"><b></b></div></div>
+          <h3>Holiday in Goa</h3><p>4 minutes, filmed on my phone</p>
+        </div>
+      </div>
+    </div>
+
+    <div id="popup" class="slab" style="--w:608px;--h:560px;--r:20px;--edge:#869e93;--depth:30">
+      <div class="face"><iframe id="popup-frame" src="/extension/popup.html" scrolling="no"></iframe></div>
+      <div class="cursor"></div>
+    </div>
+
+    <div id="file" class="slab" style="--w:440px;--h:112px;--r:20px;--edge:#084f40;--depth:26">
+      <div class="face saved"><span class="note">♪</span><div><b>Holiday in Goa 320k.mp3</b><small>Downloads</small></div></div>
+    </div>
+
+    <div id="wizard" class="slab" style="--w:1000px;--h:700px;--r:14px;--edge:#8fa69c;--depth:34">
+      <div class="face wiz">
+        <div class="title"><img src="/extension/icons/48.png" alt="" />Setup - yt-dlp Companion</div>
+        <div class="pane" id="wiz-1">
+          <h3>Install yt-dlp Companion</h3>
+          <p>Downloads need three free programs: yt-dlp, ffmpeg and Deno. Setup can get the ones you do not have, using winget from Microsoft.</p>
+          <p class="tick"><span></span>Install what is missing (recommended)</p>
+          <div class="fill" id="wiz-progress"><b></b></div>
+        </div>
+        <div class="pane" id="wiz-2">
+          <h3>Now add it to your browser</h3>
+          <p>1. Open this address in Chrome, Edge or Brave:</p>
+          <p class="copy"><span>chrome://extensions</span><em>Copy</em></p>
+          <p>2. Turn on Developer mode.<br />3. Click Load unpacked, paste this folder and choose Select Folder:</p>
+          <p class="copy"><span>C:\Users\you\AppData\Local\ytdlp-companion\extension</span><em>Copy</em></p>
+        </div>
+        <div class="foot"><em id="wiz-button">Install</em></div>
+      </div>
+      <div class="cursor"></div>
+    </div>
+
+    <div id="extensions" class="slab" style="--w:1040px;--h:690px;--r:16px;--edge:#8fa69c;--depth:34">
+      <div class="face web">
+        <div class="tabs"><span class="tab">Extensions</span></div>
+        <div class="tools"><span class="omni">chrome://extensions</span></div>
+        <div class="ext-head"><h3>Extensions</h3><span>Developer mode</span><i id="dev-toggle" class="toggle"><b></b></i></div>
+        <div id="dev-row"><em id="load">Load unpacked</em><em>Pack extension</em><em>Update</em></div>
+        <div id="ext-card">
+          <img src="/extension/icons/128.png" alt="" />
+          <div><b>yt-dlp Companion <small id="version"></small></b><p id="description"></p></div>
+          <i class="toggle on"><b></b></i>
+        </div>
+      </div>
+      <div class="cursor"></div>
+    </div>
+
+    <div id="dialog" class="slab" style="--w:780px;--h:250px;--r:14px;--edge:#869e93;--depth:30">
+      <div class="face dlg">
+        <div class="title">Select the extension directory</div>
+        <p><span>Folder:</span><span class="field" id="folder"></span></p>
+        <div class="foot"><em class="main">Select Folder</em><em>Cancel</em></div>
+      </div>
+      <div class="cursor"></div>
+    </div>
+
+    <div id="tiles"></div>
+  </div></div>
+  <div id="captions"></div>
+  <script type="module" src="scene.js"></script>
+</body>
+</html>
